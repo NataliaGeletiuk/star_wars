@@ -1,13 +1,16 @@
-import {base_url, period_month} from "../utils/constants.js";
+import {aboutMeItems, base_url, period_month} from "../utils/constants.js";
 import {useEffect, useState} from "react";
+import AboutItem from "./AboutItem.jsx";
+
 
 const AboutMe = () => {
-    const [hero, setHero] = useState();
+    const [hero, setHero] = useState(()=> {
+        const isHero = localStorage.getItem("hero");
+        return isHero ? JSON.parse(isHero) : null;
+    })
+
     useEffect(() => {
-        const hero = JSON.parse(localStorage.getItem("hero"));
-        if (hero && ((Date.now() - hero.timestamp) < period_month)) {
-            setHero(hero.payload);
-        } else {
+       if ((!hero) || ((Date.now() - hero.timestamp) > period_month)) {
             fetch(`${base_url}/v1/peoples/1`)
                 .then(response => response.json())
                 .then(data => {
@@ -21,12 +24,13 @@ const AboutMe = () => {
                         skin_color: data.skin_color,
                         eye_color: data.eye_color
                     }
-                    setHero(info);
-                    localStorage.setItem("hero", JSON.stringify({
+                    const fullHero = {
                         payload: info,
-                        timestamp: Date.now()
-                    }));
-                })
+                            timestamp: Date.now()
+                    } 
+                    setHero(fullHero);
+                    localStorage.setItem("hero", JSON.stringify(fullHero))
+                });
         }
     }, [])
 
@@ -34,15 +38,15 @@ const AboutMe = () => {
         <>
             {(!!hero) &&
                 <div className='fs-2 lh-lg text-justify ms-5'>
-                    <p><span className='display-3'>name:</span> {hero.name}</p>
-                    <p><span className='display-3'>gender:</span> {hero.gender}</p>
-                    <p><span className='display-3'>birth year:</span> {hero.birth_year}</p>
-                    <p><span className='display-3'>height:</span> {hero.height}</p>
-                    <p><span className='display-3'>mass:</span> {hero.mass}</p>
-                    <p><span className='display-3'>hair color:</span> {hero.hair_color}</p>
-                    <p><span className='display-3'>skin color:</span> {hero.skin_color}</p>
-                    <p><span className='display-3'>eye color:</span> {hero.eye_color}</p>
+                    {aboutMeItems.map(item => (
+                    <AboutItem
+                    key={item.key}
+                    itemTitle={`${item.label}: ${hero.payload[item.key]}`}
+                    size='text-3xl'
+                />
+                    ))}
                 </div>
+
             }
         </>
     );
