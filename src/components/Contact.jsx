@@ -3,24 +3,26 @@ import {useEffect, useState} from "react";
 import {base_url, period_month} from "../utils/constants.js";
 
 const Contact = () => {
-    const [planets, setPlanets] = useState(['wait...']);
+    const [planets, setPlanets] = useState(()=>{
+        const isPlanets= localStorage.getItem('planets');
+        return isPlanets ? JSON.parse(isPlanets):null;
+    });
 
     async function getPlanets() {
         const res = await fetch(`${base_url}/v1/planets`);
         const data = await res.json();
-        const planets = data.map(item => item.name);
-        setPlanets(planets);
-        localStorage.setItem('planets', JSON.stringify({
+        const planets = data.results.map(item => item.name);
+        const full = {
             payload: planets,
             time: Date.now()
-        }));
+        }
+        setPlanets(full);
+        localStorage.setItem('planets', JSON.stringify(full));
     }
 
     useEffect(() => {
-        const planets = JSON.parse(localStorage.getItem('planets'));
-        if (planets && ((Date.now() - planets.time) < period_month)) {
-            setPlanets(planets.payload);
-        } else {
+        // const planets = JSON.parse(localStorage.getItem('planets'));
+        if ((!planets) || ((Date.now() - planets.time) > period_month)) {
             getPlanets().then(() => console.log('Planets were loaded'));
         }
     }, [])
@@ -29,7 +31,7 @@ const Contact = () => {
         <form className="container" onSubmit={e => {
             e.preventDefault();
         }}>
-            <label>First Name
+            <label className={'bg-red-900, weights-[100%]'}>First Name
                 <input type="text" name="firstname" placeholder="Your name.."/>
             </label>
             <label>Last Name
@@ -37,14 +39,14 @@ const Contact = () => {
             </label>
             <label>Planet
                 <select name="planet">
-                    {planets.map(item => <option value={item} key={item}>{item}</option>)}
+                    {planets.payload.map(item => <option value={item} key={item}>{item}</option>)}
                 </select>
             </label>
 
             <label>Subject
                 <textarea name="subject" placeholder="Write something.."></textarea>
             </label>
-            <button type="submit">Submit</button>
+            <button className={'bg-[#04AA6D] text-white hover: bg-[#45a049]'} type="submit">Submit</button>
         </form>
     )
 }
